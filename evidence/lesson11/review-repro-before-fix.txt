@@ -1,0 +1,51 @@
+
+ RUN  v2.1.9 /home/project
+
+ ❯ src/lib/explain.test.ts (17 tests | 2 failed) 194ms
+   × Regression tests for confirmed review findings > E16 (F2): prototype names are not accepted as reason codes 18ms
+     → expected 'object' to be 'string' // Object.is equality
+   × Regression tests for confirmed review findings > E17 (F1): contradicting or invented-detail outputs are rejected, correct ones accepted 2ms
+     → expected 'Sorry, the room is not free at that t…' to be null
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/lib/explain.test.ts > Regression tests for confirmed review findings > E16 (F2): prototype names are not accepted as reason codes
+AssertionError: expected 'object' to be 'string' // Object.is equality
+
+Expected: "string"
+Received: "object"
+
+ ❯ eval src/lib/explain.test.ts:151:77
+    149|   it('E16 (F2): prototype names are not accepted as reason codes', asy…
+    150|     for (const code of ['toString', '__proto__', 'constructor', 'hasOw…
+    151|       expect(typeof validateExplainInput({ ...overlap, reasonCode: cod…
+       |                                                                             ^
+    152|     }
+    153|     const r = await explainAvailability({ ...overlap, reasonCode: 'toS…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/lib/explain.test.ts > Regression tests for confirmed review findings > E17 (F1): contradicting or invented-detail outputs are rejected, correct ones accepted
+AssertionError: expected 'Sorry, the room is not free at that t…' to be null
+
+- Expected: 
+null
+
++ Received: 
+"Sorry, the room is not free at that time."
+
+ ❯ eval src/lib/explain.test.ts:159:108
+    157| 
+    158|   it('E17 (F1): contradicting or invented-detail outputs are rejected,…
+    159|     expect(validateExplainOutput({ explanation: 'Sorry, the room is no…
+       |                                                                                                            ^
+    160|     expect(validateExplainOutput({ explanation: 'The room is open for …
+    161|     expect(validateExplainOutput({ explanation: "It overlaps John Smit…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 15 passed (17)
+   Start at  14:33:41
+   Duration  10.82s (transform 363ms, setup 0ms, collect 449ms, tests 194ms, environment 1ms, prepare 2.07s)
+

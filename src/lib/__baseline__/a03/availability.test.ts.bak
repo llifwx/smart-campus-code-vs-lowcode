@@ -1,0 +1,191 @@
+import { describe, it, expect } from 'vitest';
+import { checkAvailability, type Booking } from './availability';
+
+const DEFAULT_CURRENT_TIME = 540;
+const DEFAULT_BLOCKED = false;
+const DEFAULT_BOOKINGS: Booking[] = [{ start: 600, end: 660 }];
+
+function makeBookings(): Booking[] {
+  return DEFAULT_BOOKINGS.map((b) => ({ start: b.start, end: b.end }));
+}
+
+describe('checkAvailability — AC1: valid intervals and future start times', () => {
+  it('T02: 540-570 starts at current time -> unavailable', () => {
+    const result = checkAvailability(540, 570, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/current time/i);
+    }
+  });
+
+  it('T03: 720-720 zero duration -> unavailable', () => {
+    const result = checkAvailability(720, 720, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/before/i);
+    }
+  });
+
+  it('T04: 750-720 reversed interval -> unavailable', () => {
+    const result = checkAvailability(750, 720, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/before/i);
+    }
+  });
+
+  it('T05: 1380-1441 beyond day boundary -> unavailable', () => {
+    const result = checkAvailability(1380, 1441, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/within/i);
+    }
+  });
+
+  it('T16: 541-542 one-minute booking immediately after current time -> available', () => {
+    const result = checkAvailability(541, 542, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('available');
+  });
+
+  it('T17: 1320-1440 exactly 120 minutes ending at day boundary -> available', () => {
+    const result = checkAvailability(1320, 1440, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('available');
+  });
+});
+
+describe('checkAvailability — AC2: maximum booking duration of 120 minutes', () => {
+  it('T06: 720-840 exactly 120 minutes -> available', () => {
+    const result = checkAvailability(720, 840, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('available');
+  });
+
+  it('T07: 720-841 121 minutes -> unavailable', () => {
+    const result = checkAvailability(720, 841, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/duration|120/i);
+    }
+  });
+});
+
+describe('checkAvailability — AC3: blocked rooms cannot be booked', () => {
+  it('T13: 660-720 with blocked=true -> unavailable', () => {
+    const result = checkAvailability(660, 720, DEFAULT_CURRENT_TIME, true, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/blocked/i);
+    }
+  });
+});
+
+describe('checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed', () => {
+  it('T01: 660-720 touching after existing booking -> available', () => {
+    const result = checkAvailability(660, 720, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('available');
+  });
+
+  it('T08: 570-600 touching before existing booking -> available', () => {
+    const result = checkAvailability(570, 600, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('available');
+  });
+
+  it('T09: 630-690 partial overlap -> unavailable', () => {
+    const result = checkAvailability(630, 690, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/overlap/i);
+    }
+  });
+
+  it('T10: 570-690 contains existing booking -> unavailable', () => {
+    const result = checkAvailability(570, 690, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/overlap/i);
+    }
+  });
+
+  it('T11: 615-645 inside existing booking -> unavailable', () => {
+    const result = checkAvailability(615, 645, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/overlap/i);
+    }
+  });
+
+  it('T12: 600-660 identical interval -> unavailable', () => {
+    const result = checkAvailability(600, 660, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/overlap/i);
+    }
+  });
+
+  it('T14: 630-690 with empty bookings array -> available', () => {
+    const result = checkAvailability(630, 690, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, []);
+    expect(result.status).toBe('available');
+  });
+});
+
+describe('checkAvailability — AC5: checking availability does not modify booking data', () => {
+  it('T15: bookings array and contents remain unchanged after checking', () => {
+    const bookings = makeBookings();
+    const snapshot = bookings.map((b) => ({ start: b.start, end: b.end }));
+
+    checkAvailability(660, 720, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, bookings);
+    checkAvailability(540, 570, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, bookings);
+    checkAvailability(630, 690, DEFAULT_CURRENT_TIME, true, bookings);
+
+    expect(bookings.length).toBe(snapshot.length);
+    expect(bookings).toEqual(snapshot);
+    bookings.forEach((b, i) => {
+      expect(b.start).toBe(snapshot[i].start);
+      expect(b.end).toBe(snapshot[i].end);
+    });
+  });
+});
+
+describe('checkAvailability — AC1: invalid input rejection', () => {
+  it('T18: NaN start -> unavailable with validation message', () => {
+    const result = checkAvailability(NaN, 720, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/valid/i);
+    }
+  });
+
+  it('T19: negative start time -> unavailable with range message', () => {
+    const result = checkAvailability(-1, 60, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, makeBookings());
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/within/i);
+    }
+  });
+});
+
+describe('checkAvailability — AC4: overlap detection with multiple bookings', () => {
+  it('T20: 630-690 overlaps second booking in a multi-booking array -> unavailable', () => {
+    const bookings: Booking[] = [
+      { start: 570, end: 600 },
+      { start: 600, end: 660 },
+    ];
+    const result = checkAvailability(630, 690, DEFAULT_CURRENT_TIME, DEFAULT_BLOCKED, bookings);
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason.length).toBeGreaterThan(0);
+      expect(result.reason).toMatch(/overlap/i);
+    }
+  });
+});

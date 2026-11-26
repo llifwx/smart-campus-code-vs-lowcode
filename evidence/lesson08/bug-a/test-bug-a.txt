@@ -1,0 +1,48 @@
+
+ RUN  v2.1.9 /tmp/cc-agent/72048603/project
+
+ ❯ src/lib/availability.test.ts (40 tests | 2 failed) 27ms
+   × checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T01: 660-720 touching after existing booking -> available 10ms
+     → expected 'unavailable' to be 'available' // Object.is equality
+   × checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T08: 570-600 touching before existing booking -> available 1ms
+     → expected 'unavailable' to be 'available' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/lib/availability.test.ts > checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T01: 660-720 touching after existing booking -> available
+AssertionError: expected 'unavailable' to be 'available' // Object.is equality
+
+Expected: "available"
+Received: "unavailable"
+
+ ❯ src/lib/availability.test.ts:91:27
+     89|   it('T01: 660-720 touching after existing booking -> available', () =…
+     90|     const result = checkAvailability(660, 720, DEFAULT_CURRENT_TIME, D…
+     91|     expect(result.status).toBe('available');
+       |                           ^
+     92|   });
+     93| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/lib/availability.test.ts > checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T08: 570-600 touching before existing booking -> available
+AssertionError: expected 'unavailable' to be 'available' // Object.is equality
+
+Expected: "available"
+Received: "unavailable"
+
+ ❯ src/lib/availability.test.ts:96:27
+     94|   it('T08: 570-600 touching before existing booking -> available', () …
+     95|     const result = checkAvailability(570, 600, DEFAULT_CURRENT_TIME, D…
+     96|     expect(result.status).toBe('available');
+       |                           ^
+     97|   });
+     98| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 38 passed (40)
+   Start at  03:59:16
+   Duration  2.45s (transform 159ms, setup 0ms, collect 174ms, tests 27ms, environment 0ms, prepare 624ms)
+

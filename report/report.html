@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice 13 Report</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 11pt; line-height: 1.45; color: #1e293b; max-width: 900px; margin: 24px auto; padding: 0 16px; background: #fff; }
+  h1 { font-size: 20pt; margin-bottom: 4px; }
+  h2 { font-size: 14pt; border-bottom: 2px solid #7c3aed; padding-bottom: 3px; margin-top: 28px; }
+  h3 { font-size: 12pt; margin-top: 18px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9.5pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; text-align: left; }
+  th { background: #f1f5f9; }
+  code, pre { font-family: Consolas, monospace; font-size: 9pt; }
+  pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px; white-space: pre-wrap; }
+  .meta td:first-child { width: 190px; font-weight: 600; }
+  .ok { color: #15803d; font-weight: 600; }
+  .bad { color: #b91c1c; font-weight: 600; }
+  .warn { color: #b45309; font-weight: 600; }
+  .note { background: #fef9c3; border: 1px solid #fde047; padding: 6px 10px; }
+  figure { margin: 10px 0; page-break-inside: avoid; }
+  figure img { max-width: 100%; border: 1px solid #cbd5e1; }
+  figcaption { font-size: 9pt; color: #475569; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  tr, pre { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>AI-Driven Software Engineering — Practice #13</h1>
+<p><b>Lesson 12, Practice work #12: code-based vs low-code solution for the Smart Campus Room Availability Checker</b></p>
+
+<table class="meta">
+  <tr><td>Student</td><td>Amina Toktarova</td></tr>
+  <tr><td>Student ID</td><td>24B032062</td></tr>
+  <tr><td>Class day and time</td><td>Thu 14:00-17:00</td></tr>
+  <tr><td>AI tool</td><td>Claude Code, Bolt.new — model Claude Opus 5.5 (<code>claude-opus-5-5</code>)</td></tr>
+  <tr><td>Low-code platform</td><td>Appsmith Cloud (free plan, no subscription)</td></tr>
+  <tr><td>Code-based live demo</td><td><a href="https://smart-campus-room-av-buln.bolt.host">https://smart-campus-room-av-buln.bolt.host</a> (Bolt project <a href="https://bolt.new/~/sb1-hykkejyd">sb1-hykkejyd</a>)</td></tr>
+  <tr><td>Low-code live demo</td><td><a href="https://app.appsmith.com/app/my-first-application/page1-6b07fa5a7923b5dd7966d2c6">https://app.appsmith.com/app/my-first-application/page1-6b07fa5a7923b5dd7966d2c6</a> (public view)</td></tr>
+  <tr><td>Repository</td><td><a href="https://github.com/llifwx/smart-campus-code-vs-lowcode">https://github.com/llifwx/smart-campus-code-vs-lowcode</a></td></tr>
+  <tr><td>Low-code export</td><td><code>lowcode/appsmith-export.json</code> in the repository (+ <code>lowcode/Rules.js</code>)</td></tr>
+  <tr><td>Date</td><td>2026-11-26</td></tr>
+</table>
+
+<h2>Task 1 — Frozen baseline</h2>
+<p>Baseline = Bolt project version 15 (the Practice #12 state: start/end inputs, rules in <code>src/lib/availability.ts</code>). Checks were run in the Bolt WebContainer before any change; logs are in <code>evidence/lesson12/</code>.</p>
+<table>
+  <tr><th>Item</th><th>Baseline value</th></tr>
+  <tr><td>Version</td><td>Bolt v15, React 18 + TypeScript + Vite 5.4.8, Vitest 2.1.9</td></tr>
+  <tr><td>Data</td><td>One fictional room “Study Room A101”; one fixed booking 600–660 (10:00–11:00); test clock 540 (09:00); max duration 120 min</td></tr>
+  <tr><td>Checks</td><td class="ok">Tests 2 files, 62 / 62 passed (14:23:22)</td></tr>
+  <tr><td>Rules</td><td><code>checkAvailability()</code> was <b>not modified</b>. Both implementations use the same rule order: valid input → range → future start → max duration → blocked → overlap.</td></tr>
+</table>
+
+<h2>Task 2 — Common contract (shared AC sheet)</h2>
+<p><b>User story.</b> As a student, I want to choose a future start time and a duration for the study room, so that I immediately see whether it is <i>Available</i> or <i>Unavailable</i> and why — without any booking being created or changed.</p>
+<table>
+  <tr><th>AC</th><th>Acceptance criterion</th><th>Covered by</th></tr>
+  <tr><td>AC1</td><td>Start time must be strictly in the future (after the current time 09:00).</td><td>T6</td></tr>
+  <tr><td>AC2</td><td>Duration must be greater than 0 and at most 120 minutes.</td><td>T4, T5</td></tr>
+  <tr><td>AC3</td><td>An interval that overlaps an existing booking is Unavailable; touching endpoints are allowed.</td><td>T2, T7</td></tr>
+  <tr><td>AC4</td><td>A blocked room is Unavailable.</td><td>T3</td></tr>
+  <tr><td>AC5</td><td>A clear decision is shown and existing bookings are never changed.</td><td>T1, T8</td></tr>
+  <tr><td>AC6</td><td>Invalid input gets understandable feedback.</td><td>T4, T5, T6</td></tr>
+</table>
+<table>
+  <tr><th>Contract</th><th>Definition (same for both)</th></tr>
+  <tr><td>Inputs</td><td><code>start</code> (minutes since 00:00), <code>duration</code> (minutes), <code>blocked</code> (boolean), <code>bookings</code> (fixed list [{start:600,end:660}])</td></tr>
+  <tr><td>Outputs</td><td>availability boolean, reason code (<code>AVAILABLE, OVERLAP, ROOM_BLOCKED, INVALID_TIME, TOO_LONG, PAST_TIME, OUT_OF_RANGE</code>), visible message</td></tr>
+  <tr><td>Test inputs</td><td>T1 720+60 · T2 630+60 · T3 720+60 blocked · T4 720+0 · T5 720+121 · T6 480+30 · T7 660+30 · T8 bookings after all checks</td></tr>
+</table>
+
+<h2>Task 3 — Code-based solution (Bolt / React + TypeScript)</h2>
+<ul>
+  <li><b>Reused engine:</b> added <code>checkByDuration(start, duration, …)</code> in <code>src/lib/availability.ts</code>. It validates the duration and then calls the unchanged <code>checkAvailability(start, start + duration, …)</code>.</li>
+  <li><b>Separation:</b> validation and calculation live in <code>src/lib/</code> (pure functions, no UI); <code>App.tsx</code> only reads inputs and renders. The End input was replaced by “Duration (minutes, 1–120)” with inline field errors and a hint “Requested slot: 12:00–13:00 (60 min)”.</li>
+  <li><b>Tests:</b> new <code>src/lib/contract.test.ts</code> encodes T1–T8.</li>
+  <li><b>Responsive:</b> two-column layout on desktop, single column at 375 px (screenshots below).</li>
+</ul>
+<table>
+  <tr><th>Final check</th><th>Result</th></tr>
+  <tr><td>Tests (Bolt)</td><td class="ok">3 files, 70 / 70 passed (45 existing + 17 explain + 8 contract)</td></tr>
+  <tr><td>Tests (re-run locally on the downloaded source, Node 24)</td><td><span class="ok">3 files, 70 / 70 passed (exit 0)</span></td></tr>
+  <tr><td>Typecheck / Lint</td><td class="ok">exit 0 / no warnings</td></tr>
+  <tr><td>Build</td><td class="ok">built in 15.63 s; JS 164.08 kB (gzip 51.96 kB)</td></tr>
+  <tr><td>Published</td><td class="ok">Live site updated to “Prototype v2 (Practice #12: start + duration)”</td></tr>
+</table>
+<figure><img src="screenshots/code-01-tests-T1-T8.jpg"><figcaption>Code-based: <code>vitest run src/lib/contract.test.ts</code> — 8 / 8 passed (T1–T8).</figcaption></figure>
+<div class="grid">
+  <figure><img src="screenshots/code-desktop.jpg"><figcaption>Code-based UI, desktop width.</figcaption></figure>
+  <figure><img src="screenshots/code-mobile-375.jpg" style="max-height:420px"><figcaption>Code-based UI, narrow screen (375 px).</figcaption></figure>
+</div>
+
+<h2>Task 4 — Low-code solution (Appsmith)</h2>
+<ul>
+  <li>New Appsmith application with widgets <code>StartInput</code>, <code>DurationInput</code>, <code>BlockedSwitch</code> (room status), <code>CheckBtn</code>, <code>ResultText</code> and <code>SelfTestTable</code>.</li>
+  <li>The same fixed booking (600–660), clock (540) and limit (120) are stored in a JS Object <code>Rules</code>. <code>CheckBtn.onClick = {{Rules.run()}}</code> stores the result with <code>storeValue('result', …)</code>; <code>ResultText</code> displays <code>AVAILABLE/UNAVAILABLE: message (code …)</code>.</li>
+  <li><b>Expressions only where needed:</b> one JS Object (≈45 lines) for the rule order, two bindings (button, text) and one for the self-test table. No datasources, queries or connectors.</li>
+</ul>
+<figure><img src="screenshots/lowcode-editor-widgets.jpg"><figcaption>Appsmith editor: widget tree and canvas; table bound to <code>{{Rules.selfTest()}}</code>.</figcaption></figure>
+<div class="note"><b>Platform limitations / simulated behaviour (clearly labelled):</b>
+<ul>
+  <li>Logic that a pure drag-and-drop flow could not express (ordered rule checks, overlap test) is written as JavaScript inside Appsmith — the solution is “low-code”, not “no-code”.</li>
+  <li>There is no built-in unit-test runner. T8 and the automated rows are produced by a self-test function <code>Rules.selfTest()</code> shown in a table; it is an in-app simulation of a test suite, not CI.</li>
+  <li>No “stale result” warning when inputs change after a check (the code version shows a live preview and invalidates the old result).</li>
+  <li>Inputs are text fields; <code>Number()</code> parsing accepts hex such as <code>0x2D0</code> (= 720) — see defect D1.</li>
+  <li>The fixed-layout canvas was hard to edit in a narrow editor; the deployed page reflows to one column but layout control is limited compared to CSS.</li>
+</ul></div>
+
+<h2>Task 5 — Identical tests (expected vs observed)</h2>
+<table>
+  <tr><th>#</th><th>Input</th><th>Expected</th><th>Code-based observed</th><th>Low-code observed</th></tr>
+  <tr><td>T1</td><td>720 + 60</td><td>Available</td><td class="ok">Available ✓</td><td class="ok">AVAILABLE 12:00-13:00 ✓</td></tr>
+  <tr><td>T2</td><td>630 + 60</td><td>Unavailable, overlap</td><td class="ok">Overlaps 10:00–11:00 ✓</td><td class="ok">OVERLAP ✓</td></tr>
+  <tr><td>T3</td><td>720 + 60, blocked</td><td>Unavailable, blocked</td><td class="ok">Room blocked ✓</td><td class="ok">ROOM_BLOCKED ✓</td></tr>
+  <tr><td>T4</td><td>720 + 0</td><td>Validation error</td><td class="ok">“Duration must be greater than 0 minutes.” ✓</td><td class="ok">same text, INVALID_TIME ✓</td></tr>
+  <tr><td>T5</td><td>720 + 121</td><td>Validation error</td><td class="ok">“Maximum … 120 minutes. Your request is 121” ✓</td><td class="ok">TOO_LONG ✓</td></tr>
+  <tr><td>T6</td><td>480 + 30</td><td>Validation error (past)</td><td class="ok">“must be strictly after … 09:00” ✓</td><td class="ok">PAST_TIME ✓</td></tr>
+  <tr><td>T7</td><td>660 + 30 (adjacent)</td><td>Available</td><td class="ok">Available ✓ (also 570+30 in unit test)</td><td class="ok">AVAILABLE 11:00-11:30 ✓</td></tr>
+  <tr><td>T8</td><td>after T1–T7</td><td>Bookings unchanged</td><td class="ok">deep-equal snapshot ✓; list still 10:00–11:00</td><td class="ok">self-test “unchanged” ✓ (JSON before = after)</td></tr>
+  <tr><th colspan="3">Total</th><th class="ok">8 / 8</th><th class="ok">8 / 8</th></tr>
+</table>
+<p>Code-based rows were verified twice: by Vitest and manually on the published site. Low-code rows were verified manually on the deployed Appsmith page and by the in-app self-test table.</p>
+
+<h3>Code-based evidence</h3>
+<div class="grid">
+  <figure><img src="screenshots/code-T1-available.jpg"><figcaption>T1 720 + 60 → Available</figcaption></figure>
+  <figure><img src="screenshots/code-T2-overlap.jpg"><figcaption>T2 630 + 60 → Overlap</figcaption></figure>
+  <figure><img src="screenshots/code-T3-blocked.jpg"><figcaption>T3 blocked → Unavailable</figcaption></figure>
+  <figure><img src="screenshots/code-T4-duration0.jpg"><figcaption>T4 duration 0 → validation error</figcaption></figure>
+  <figure><img src="screenshots/code-T5-duration121.jpg"><figcaption>T5 duration 121 → validation error</figcaption></figure>
+  <figure><img src="screenshots/code-T6-past.jpg"><figcaption>T6 480 + 30 → past start</figcaption></figure>
+  <figure><img src="screenshots/code-T7-adjacent.jpg"><figcaption>T7 660 + 30 → Available (adjacent)</figcaption></figure>
+</div>
+
+<h3>Low-code evidence</h3>
+<div class="grid">
+  <figure><img src="screenshots/lowcode-T1-available.jpg"><figcaption>T1 → AVAILABLE</figcaption></figure>
+  <figure><img src="screenshots/lowcode-T2-overlap.jpg"><figcaption>T2 → OVERLAP</figcaption></figure>
+  <figure><img src="screenshots/lowcode-T3-blocked.jpg"><figcaption>T3 → ROOM_BLOCKED</figcaption></figure>
+  <figure><img src="screenshots/lowcode-T4-duration0.jpg"><figcaption>T4 → INVALID_TIME</figcaption></figure>
+  <figure><img src="screenshots/lowcode-T5-duration121.jpg"><figcaption>T5 → TOO_LONG</figcaption></figure>
+  <figure><img src="screenshots/lowcode-T6-past.jpg"><figcaption>T6 → PAST_TIME</figcaption></figure>
+  <figure><img src="screenshots/lowcode-T7-adjacent.jpg"><figcaption>T7 → AVAILABLE (adjacent)</figcaption></figure>
+  <figure><img src="screenshots/lowcode-selftest-p1.jpg"><figcaption>Self-test table, page 1 (T1–T5 pass)</figcaption></figure>
+  <figure><img src="screenshots/lowcode-dast-xss-selftest-p2.jpg"><figcaption>Self-test page 2 (T6–T8 pass, incl. T8 bookings unchanged) + XSS probe rejected as text</figcaption></figure>
+</div>
+
+<h2>Task 6 — Engineering effort</h2>
+<p class="note"><b>Measured</b> values come from timestamps of the session (tool logs, Vitest “Start at”, Appsmith deploy). Sign-in time is excluded. The code-based version had an advantage: the engine and test setup already existed from earlier practices.</p>
+<table>
+  <tr><th>Phase (measured)</th><th>Code-based</th><th>Low-code</th></tr>
+  <tr><td>Setup</td><td>≈ 1 min (open project, baseline tests 14:23)</td><td>≈ 2 min (new app, canvas)</td></tr>
+  <tr><td>Implementation</td><td>≈ 4 min (function + UI change + 8 tests, AI-written)</td><td>≈ 8 min (6 widgets, properties, JS Object, bindings)</td></tr>
+  <tr><td>Debugging</td><td>0 min — all checks green on first run</td><td>≈ 3 min — editor tooling issues (property values reverted, widget rename reset the panel); no logic bugs</td></tr>
+  <tr><td>Testing</td><td>≈ 1 min automated + ≈ 3 min manual UI</td><td>≈ 3 min manual UI + self-test table</td></tr>
+  <tr><td><b>Total build + repair</b></td><td><b>≈ 9 min</b></td><td><b>≈ 16 min</b></td></tr>
+  <tr><td>Tests passed</td><td>8 / 8 (70 / 70 total)</td><td>8 / 8</td></tr>
+  <tr><td>Unresolved defects</td><td>0</td><td>2 minor (D1, D2)</td></tr>
+</table>
+<table>
+  <tr><th>Defect</th><th>Platform</th><th>Severity</th><th>Description</th></tr>
+  <tr><td>D1</td><td>Low-code</td><td class="warn">Low</td><td>Start <code>0x2D0</code> is accepted as 720 because the text input is parsed with <code>Number()</code>. The code version uses <code>&lt;input type="number"&gt;</code>, which rejects it.</td></tr>
+  <tr><td>D2</td><td>Low-code</td><td class="warn">Low</td><td>After changing inputs, the previous result stays visible until “Check” is pressed again (no stale-result guard).</td></tr>
+</table>
+<table>
+  <tr><th>Change management</th><th>Code-based</th><th>Low-code</th></tr>
+  <tr><td>Review</td><td>Line-level diff in Git / pull request; tests and lint run on every change</td><td>Changes are made in the visual editor; review = comparing exported JSON or the Appsmith Git integration (not connected here)</td></tr>
+  <tr><td>Export</td><td>Plain source files (zip / Git)</td><td>One application JSON (<code>appsmith-export.json</code>, ~50 kB) that only Appsmith can import</td></tr>
+  <tr><td>Versioning</td><td>Git history, plus Bolt versions</td><td>Deploy snapshot (“current deployed version”); Git sync available but optional</td></tr>
+</table>
+<p><b>Impressions (not measured):</b> the low-code UI was quick for simple forms, but every non-trivial rule ended up as JavaScript anyway, and the editor was harder to automate and to review than a text diff.</p>
+
+<h2>Task 7 — Security review (Lecture #12)</h2>
+<table>
+  <tr><th>Check</th><th>Code-based</th><th>Low-code</th></tr>
+  <tr><td>Injection / XSS</td><td class="ok">React escapes all output; inputs are <code>type="number"</code>; no <code>dangerouslySetInnerHTML</code>, no eval.</td><td class="ok">Manual probe <code>&lt;img src=x onerror=alert(1)&gt;</code> → treated as text, rejected as INVALID_TIME, no script ran. Text widget renders plain text.</td></tr>
+  <tr><td>Permissions</td><td>Static site, no login, no backend, no write operations.</td><td>App viewer = public read-only; editing is limited to the workspace owner (Administrator).</td></tr>
+  <tr><td>Public sharing</td><td>Published URL is public by design (fictional data only).</td><td>“Make application public” enabled only for the demo; can be turned off after grading.</td></tr>
+  <tr><td>Secrets</td><td class="ok">None — <code>.env</code> is git-ignored; repo scanned for keys/tokens before push.</td><td class="ok">None — no datasources; export JSON checked: no credentials or personal emails.</td></tr>
+  <tr><td>Connectors</td><td>None used (an unused <code>@supabase/supabase-js</code> dependency exists in the template).</td><td>None (no queries, APIs or DB connectors).</td></tr>
+  <tr><td>SCA responsibility</td><td>Student owns dependency updates: <code>npm audit --omit=dev</code> → <span class="warn">1 high: <code>ws@8.18.3</code> (GHSA-58qx-3vcg-4xpx, GHSA-96hv-2xvq-fx4p) pulled in only by the unused <code>@supabase/supabase-js</code> → <code>realtime-js</code>; not imported in <code>src/</code>, so not shipped in the browser bundle</span>. Recommendation: remove unused supabase dependency.</td><td>Platform code and its dependencies are the vendor’s (Appsmith) responsibility; student is responsible for JS written in the app and sharing settings.</td></tr>
+  <tr><td>Safe manual DAST</td><td>Only own app: boundary values (0, 121, past), non-numeric text blocked by number input.</td><td>Only own app: XSS string, hex input (found D1), boundary values. No scanning of third-party services.</td></tr>
+</table>
+
+<h2>Task 8 — Comparison matrix</h2>
+<table>
+  <tr><th>Criterion</th><th>Code-based</th><th>Low-code</th></tr>
+  <tr><td>Functional tests</td><td class="ok">8 / 8</td><td class="ok">8 / 8</td></tr>
+  <tr><td>Build and repair time</td><td>≈ 9 min</td><td>≈ 16 min</td></tr>
+  <tr><td>Customization</td><td>Full: any validation, live preview, stale-result guard, responsive CSS, AI explanation feature</td><td>Medium: fast standard widgets; custom rules need JS; limited layout and input control</td></tr>
+  <tr><td>Security controls</td><td>Automated tests, typecheck, lint, npm audit, code review via diffs</td><td>Platform-managed hosting and auth; fewer controls under student control; no automated tests</td></tr>
+  <tr><td>Versioning / portability</td><td>Git, plain files, runs anywhere (Vite build)</td><td>Vendor-specific JSON; portable only to another Appsmith instance</td></tr>
+  <tr><td>Ongoing cost</td><td>Free static hosting (Bolt free tier); maintenance = developer time for dependency updates</td><td>Free plan for this size; costs grow with users / private sharing / business features; vendor lock-in</td></tr>
+</table>
+<h3>Recommendation</h3>
+<p>For this availability checker the <b>code-based solution is recommended</b>: it reused the existing tested engine, passed all 70 automated tests, has no open defects and is easy to review and version in Git. The low-code version is a good choice for a quick internal prototype or admin form, but the core rules still needed JavaScript, it lacks automated tests, and its export is tied to one vendor.</p>
+
+<h2>AI-use reflection</h2>
+<ul>
+  <li>Claude Code (Claude Opus 5.5) wrote the <code>checkByDuration</code> wrapper, the UI change and the T1–T8 test file, and drove Bolt and Appsmith in the browser. I set the contract and acceptance criteria and checked every result against them.</li>
+  <li>AI kept the existing rules frozen (only a wrapper was added), which kept the comparison fair.</li>
+  <li>AI was less effective with the low-code editor: visual drag-and-drop and property panels needed several retries, so low-code was not faster with an AI agent.</li>
+  <li>Every outward action (publishing, making the Appsmith app public, creating the public repo) was approved by me first. No secrets, personal data or paid subscriptions were used.</li>
+</ul>
+
+</body>
+</html>

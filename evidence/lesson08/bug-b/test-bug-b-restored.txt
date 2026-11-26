@@ -1,0 +1,10 @@
+
+ RUN  v2.1.9 /tmp/cc-agent/72048603/project
+
+ ✓ src/lib/availability.test.ts (40 tests) 20ms
+
+ Test Files  1 passed (1)
+      Tests  40 passed (40)
+   Start at  03:59:49
+   Duration  2.56s (transform 116ms, setup 0ms, collect 179ms, tests 20ms, environment 0ms, prepare 634ms)
+

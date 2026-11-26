@@ -1,0 +1,7 @@
+--- a/src/lib/availability.ts
++++ b/src/lib/availability.ts
+@@ -72,7 +72,7 @@
+   for (const b of bookings) {
+-    const overlaps = start < b.end && end > b.start;
++    const overlaps = start <= b.end && end >= b.start;
+     if (overlaps) {

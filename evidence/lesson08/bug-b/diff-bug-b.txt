@@ -1,0 +1,7 @@
+--- a/src/lib/availability.ts
++++ b/src/lib/availability.ts
+@@ -80,6 +80,7 @@
+   }
+
++  bookings.push({ start, end });
+   return { status: 'available' };

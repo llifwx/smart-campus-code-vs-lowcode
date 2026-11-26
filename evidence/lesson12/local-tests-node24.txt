@@ -1,0 +1,13 @@
+
+ RUN  v2.1.9 C:/Users/amina/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/scratch-workspaces/1144fb4d-6252-4017-99ec-316e594ff297/eaf54fd4-9044-47d5-874d-c57d919df2ad/scratch-2026-11-19-383f9b/repo
+
+ ✓ src/lib/contract.test.ts (8 tests) 4ms
+ ✓ src/lib/availability.test.ts (45 tests) 12ms
+ ✓ src/lib/explain.test.ts (17 tests) 99ms
+
+ Test Files  3 passed (3)
+      Tests  70 passed (70)
+   Start at  14:47:07
+   Duration  1.81s (transform 156ms, setup 0ms, collect 256ms, tests 115ms, environment 1ms, prepare 569ms)
+
+exit=0

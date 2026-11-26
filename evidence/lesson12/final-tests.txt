@@ -1,0 +1,12 @@
+
+ RUN  v2.1.9 /home/project
+
+ ✓ src/lib/availability.test.ts (45 tests) 53ms
+ ✓ src/lib/contract.test.ts (8 tests) 18ms
+ ✓ src/lib/explain.test.ts (17 tests) 156ms
+
+ Test Files  3 passed (3)
+      Tests  70 passed (70)
+   Start at  14:25:04
+   Duration  6.91s (transform 663ms, setup 0ms, collect 1.20s, tests 227ms, environment 1ms, prepare 4.62s)
+
