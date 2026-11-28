@@ -128,6 +128,38 @@ export function checkByDuration(
   return checkAvailability(start, start + duration, currentTime, blocked, bookings);
 }
 
+/**
+ * Assignment #06 fix F1: the UI passes raw field text. Empty fields are reported as required
+ * instead of becoming 0 through Number('') (which produced a misleading PAST_TIME decision).
+ */
+export function checkRequest(
+  startRaw: string,
+  durationRaw: string,
+  currentTime: number,
+  blocked: boolean,
+  bookings: Booking[]
+): Result {
+  if (startRaw.trim() === '') return { status: 'unavailable', code: 'INVALID_TIME', reason: 'Start time is required.' };
+  if (durationRaw.trim() === '') return { status: 'unavailable', code: 'INVALID_TIME', reason: 'Duration is required.' };
+  return checkByDuration(Number(startRaw), Number(durationRaw), currentTime, blocked, bookings);
+}
+
+/**
+ * Assignment #06 fix F4/F5: one inline duration check (was duplicated in App.tsx), including the
+ * end-of-day limit, so the UI never shows a "24:30" slot that the engine then rejects.
+ */
+export function getDurationFieldError(value: string, startValue: string): string | null {
+  if (value === '') return null;
+  const d = Number(value);
+  if (isNaN(d)) return 'Enter a valid number.';
+  if (!isStrictInteger(d)) return 'Duration must be a whole number of minutes.';
+  if (d <= 0) return 'Duration must be greater than 0 minutes.';
+  if (d > MAX_DURATION) return `Duration must be at most ${MAX_DURATION} minutes.`;
+  const s = parseStrictInteger(startValue);
+  if (s !== null && s + d > MINUTES_IN_DAY) return 'The booking must end by 24:00 (1440 minutes).';
+  return null;
+}
+
 export function getFieldError(value: string, parsed: number, label: string): string | null {
   if (value === '') return null;
   if (isNaN(parsed)) return 'Enter a valid number.';

@@ -1,0 +1,18 @@
+
+> vite-react-typescript-starter@0.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 C:/Users/amina/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/scratch-workspaces/1144fb4d-6252-4017-99ec-316e594ff297/eaf54fd4-9044-47d5-874d-c57d919df2ad/scratch-2026-11-19-383f9b/repo
+
+ ✓ src/lib/review-fixes.test.ts (8 tests) 6ms
+ ✓ src/lib/contract.test.ts (11 tests) 8ms
+ ✓ src/lib/availability.test.ts (45 tests) 16ms
+ ✓ src/lib/explain.test.ts (17 tests) 122ms
+
+ Test Files  4 passed (4)
+      Tests  81 passed (81)
+   Start at  16:35:26
+   Duration  2.29s (transform 265ms, setup 0ms, collect 477ms, tests 153ms, environment 1ms, prepare 1.13s)
+
+EXIT=0

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assignment 06 Report</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1e293b; max-width: 900px; margin: 24px auto; padding: 0 16px; background: #fff; }
+  h1 { font-size: 20pt; margin-bottom: 4px; }
+  h2 { font-size: 14pt; border-bottom: 2px solid #0369a1; padding-bottom: 3px; margin-top: 26px; }
+  h3 { font-size: 11.5pt; margin-top: 16px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; text-align: left; }
+  th { background: #f1f5f9; }
+  code { font-family: Consolas, monospace; font-size: 8.5pt; }
+  .meta td:first-child { width: 170px; font-weight: 600; }
+  .ok { color: #15803d; font-weight: 600; }
+  .warn { color: #b45309; font-weight: 600; }
+  .bad { color: #b91c1c; font-weight: 600; }
+  .note { background: #fef9c3; border: 1px solid #fde047; padding: 6px 10px; margin: 8px 0; }
+  .decision { background: #ecfdf5; border: 2px solid #15803d; padding: 8px 12px; margin: 8px 0; }
+  figure { margin: 8px 0; page-break-inside: avoid; }
+  figure img { max-width: 100%; border: 1px solid #cbd5e1; }
+  figcaption { font-size: 8.5pt; color: #475569; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 9pt; margin: 6px 0; }
+  .flow span.box { border: 1px solid #0369a1; border-radius: 6px; padding: 4px 8px; background: #f0f9ff; }
+  tr { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Software Engineering — Assignment #06</h1>
+<p><b>AI-enabled software engineering, agentic code review, security, and code-based vs low-code evaluation</b></p>
+<table class="meta">
+  <tr><td>Student</td><td>Amina Toktarova</td></tr>
+  <tr><td>Student ID</td><td>24B032062</td></tr>
+  <tr><td>Class</td><td>Thu 14:00-17:00</td></tr>
+  <tr><td>Assignment</td><td>#06 (individual work)</td></tr>
+  <tr><td>Chosen application</td><td>Smart Campus Room Availability Checker: the feature “check whether a study room is free for a start time + duration”</td></tr>
+  <tr><td>AI assistant</td><td><b>Claude</b> (Claude Code, model Claude Opus 5.5 <code>claude-opus-5-5</code>) and the Bolt.new built-in agent</td></tr>
+  <tr><td>Code-based demo</td><td><a href="https://smart-campus-room-av-buln.bolt.host">https://smart-campus-room-av-buln.bolt.host</a> (see §Demo status)</td></tr>
+  <tr><td>Low-code demo</td><td><a href="https://app.appsmith.com/app/my-first-application/page1-6b07fa5a7923b5dd7966d2c6">Appsmith public app</a> (opens without sign-in)</td></tr>
+  <tr><td>Repository</td><td><a href="https://github.com/llifwx/smart-campus-code-vs-lowcode">https://github.com/llifwx/smart-campus-code-vs-lowcode</a></td></tr>
+  <tr><td>Date</td><td>2026-11-28</td></tr>
+</table>
+
+<h2>Task 1 — Baseline and requirements</h2>
+<h3>User, problem, feature and scope</h3>
+<p>The user is a university student who wants to reserve a quiet study room between classes. Today the student has to walk to the room or ask the front desk whether it is free, and often learns too late that the slot is already taken or that the room is closed for maintenance. The feature solves one narrow problem: before making a request, the student enters a start time and a duration and immediately sees whether the room is <i>Available</i> or <i>Unavailable</i>, together with a clear reason. The decision follows fixed rules: the start must be in the future, the duration must be a whole number of minutes from 1 to 120, the booking must end by 24:00, a blocked room is never available, and the slot must not overlap an existing booking, although touching endpoints are allowed. The scope is deliberately small: one fictional room (Study Room A101), one fixed booking from 10:00 to 11:00, and a test clock set to 09:00 so results are repeatable. The feature only <b>checks</b>; it never creates, changes or confirms bookings, and it has no login, payment, database or real personal data. An optional explanation panel uses a clearly labelled mock model with a deterministic fallback. Out of scope: several rooms, real calendars, authentication and notifications. <i>(≈ 215 words)</i></p>
+
+<h3>Acceptance criteria (observable)</h3>
+<table>
+  <tr><th>AC</th><th>Criterion</th><th>Tests</th></tr>
+  <tr><td>AC1</td><td>A start that is not strictly after the current time (09:00) is rejected with “PAST_TIME” and a message naming 09:00.</td><td>T6, T10</td></tr>
+  <tr><td>AC2</td><td>A duration must be a whole number with 0 &lt; d ≤ 120. 0 → “greater than 0”, 121 → “Maximum … 120 minutes”.</td><td>T4, T5, T9</td></tr>
+  <tr><td>AC3</td><td>A slot that overlaps 10:00–11:00 is Unavailable (OVERLAP); touching endpoints are Available.</td><td>T2, T7</td></tr>
+  <tr><td>AC4</td><td>When the room is blocked, the result is Unavailable (ROOM_BLOCKED).</td><td>T3</td></tr>
+  <tr><td>AC5</td><td>A clear Available/Unavailable decision with a reason is shown; bookings are never modified, including after repeated checks.</td><td>T1, T8, T11</td></tr>
+  <tr><td>AC6</td><td>Invalid or missing input gives understandable feedback (inline field error or a reason) and never a misleading decision.</td><td>T4, T5, T6, F1/F4 regression</td></tr>
+</table>
+
+<h3>Inputs, outputs, example data</h3>
+<table>
+  <tr><th>Inputs</th><td><code>start</code> (minutes since 00:00), <code>duration</code> (minutes), <code>blocked</code> (switch), fixed <code>bookings = [{start:600,end:660}]</code>, test clock <code>now = 540</code></td></tr>
+  <tr><th>Outputs</th><td>availability (boolean), reason code (<code>AVAILABLE · OVERLAP · ROOM_BLOCKED · INVALID_TIME · TOO_LONG · PAST_TIME · OUT_OF_RANGE</code>), visible message</td></tr>
+  <tr><th>Examples</th><td>720 + 60 → Available 12:00–13:00 · 630 + 60 → Unavailable, overlaps 10:00–11:00 · 480 + 30 → Unavailable, start before 09:00</td></tr>
+</table>
+
+<h3>Baseline, tools and environment</h3>
+<table>
+  <tr><th>Baseline</th><td>Bolt project version 15 (Practice #11). The rules in <code>checkAvailability()</code> were frozen. Baseline tests: 62/62 (<code>evidence/lesson12/baseline-tests.txt</code>).</td></tr>
+  <tr><th>Code stack</th><td>React 18.3, TypeScript 5.5, Vite 5.4.8, Vitest 2.1.9, Tailwind 3.4, ESLint 9; Bolt.new WebContainer, plus local Windows 11 / Node 24.13</td></tr>
+  <tr><th>Low-code</th><td>Appsmith Cloud, free plan (no subscription purchased)</td></tr>
+  <tr><th>AI tools</th><td>Claude Code (Claude Opus 5.5) with the in-app browser; Bolt.new agent (earlier practices)</td></tr>
+</table>
+
+<h3>Architecture / workflow overview</h3>
+<p><b>Code-based:</b></p>
+<div class="flow"><span class="box">UI inputs (App.tsx)</span>→<span class="box">Validation: getStartFieldError, getDurationFieldError (inline)</span>→<span class="box">checkRequest → checkByDuration → checkAvailability (pure rules, availability.ts)</span>→<span class="box">Result {status, code, reason}</span>→<span class="box">Result card / stale notice / optional mock explainer</span></div>
+<p><b>Low-code (Appsmith):</b></p>
+<div class="flow"><span class="box">Widgets: StartInput, DurationInput, BlockedSwitch</span>→<span class="box">CheckBtn.onClick = Rules.run()</span>→<span class="box">JS Object Rules.check() (same rule order)</span>→<span class="box">storeValue('result')</span>→<span class="box">ResultText binding</span></div>
+
+<h2>Task 2 — Code-based implementation</h2>
+<ul>
+  <li>Validation, core logic and output are separate. Pure rule functions live in <code>src/lib/availability.ts</code> (<code>checkAvailability</code>, <code>checkByDuration</code>, <code>checkRequest</code>). Field validators sit in the same file. <code>App.tsx</code> only renders.</li>
+  <li>Run and build: <code>npm ci</code> · <code>npm test</code> (81 tests) · <code>npm run typecheck</code> · <code>npm run lint</code> · <code>npm run build</code> · <code>npm run dev</code>.</li>
+  <li><b>Decisions I made myself:</b>
+    <ul>
+      <li>Keep the Practice #11 rules frozen and add only wrappers, so both approaches share identical rules.</li>
+      <li>Reject an empty field as “required” instead of treating it as 0.</li>
+      <li>Remove the unused supabase dependency after the SCA finding.</li>
+      <li>Leave the testing-only clock field (F3) as a documented limitation.</li>
+    </ul>
+  </li>
+</ul>
+<div class="grid">
+  <figure><img src="screenshots/code-desktop.jpg"><figcaption>Code-based UI (desktop)</figcaption></figure>
+  <figure><img src="screenshots/code-mobile-375.jpg" style="max-height:330px"><figcaption>Code-based UI at 375 px</figcaption></figure>
+</div>
+
+<h2>Task 3 — Low-code implementation (Appsmith)</h2>
+<ul>
+  <li>The same feature is built from widgets (StartInput, DurationInput, BlockedSwitch, CheckBtn, ResultText, SelfTestTable). It uses the same sample data (booking 600–660, clock 540, max 120) and the same rule order, inside one JS Object of about 45 lines (expressions where necessary).</li>
+  <li>Export: <code>lowcode/appsmith-export.json</code> and <code>lowcode/Rules.js</code>. The public view works without signing in (screenshot below).</li>
+</ul>
+<div class="note"><b>Restrictions, workarounds and simulated parts (clearly labelled):</b>
+<ul>
+  <li>The visual builder has no rule or interval blocks. Workaround: the rules are written in a JS Object, so this is low-code, not no-code.</li>
+  <li>There is no unit-test runner. The <code>SelfTestTable</code> runs <code>Rules.selfTest()</code> in the app. It executes the real rules (it is not a mock), but it is <b>not counted as a passed implementation test</b>; every count below comes from manual runs of the deployed UI.</li>
+  <li>The Appsmith UI has no bookings list. “Bookings unchanged” (T8, T11) is evidenced by the self-test JSON comparison and by the fact that <code>Rules.bookings</code> is never written.</li>
+  <li>Known defects:
+    <ul>
+      <li>D1: hex input <code>0x2D0</code> is accepted as 720.</li>
+      <li>D2: no stale-result guard; the old result stays visible while the next run is in progress.</li>
+    </ul>
+  </li>
+  <li>Free plan: no paid features were used; public sharing is all-or-nothing per app.</li>
+</ul></div>
+<div class="grid">
+  <figure><img src="screenshots/lowcode-editor-widgets.jpg"><figcaption>Appsmith editor: widgets and bindings</figcaption></figure>
+  <figure><img src="a06/lowcode-public-no-login.jpg"><figcaption>Public view (shows a “Sign in” button: the visitor is not signed in)</figcaption></figure>
+</div>
+
+<h2>Task 4 — Common test suite (prepared before comparing; 11 cases)</h2>
+<table>
+  <tr><th>#</th><th>Type</th><th>Input</th><th>Expected</th><th>Code-based observed</th><th>Low-code observed</th><th>Pass/Fail</th></tr>
+  <tr><td>T1</td><td>Normal</td><td>720 + 60</td><td>Available</td><td>Available</td><td>AVAILABLE 12:00-13:00</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T2</td><td>Normal</td><td>630 + 60</td><td>Unavailable, overlap</td><td>Overlaps 10:00–11:00</td><td>OVERLAP</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T3</td><td>Normal</td><td>720 + 60, blocked</td><td>Unavailable, blocked</td><td>Room blocked</td><td>ROOM_BLOCKED</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T4</td><td>Invalid</td><td>720 + 0</td><td>Error “greater than 0”</td><td>Inline + result message</td><td>INVALID_TIME, same text</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T5</td><td>Boundary+1</td><td>720 + 121</td><td>Error, max 120</td><td>Inline “at most 120” + reason</td><td>TOO_LONG</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T6</td><td>Invalid</td><td>480 + 30</td><td>Error, past start</td><td>“strictly after … 09:00”</td><td>PAST_TIME</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T7</td><td>Boundary</td><td>660 + 30 (adjacent)</td><td>Available</td><td>Available</td><td>AVAILABLE 11:00-11:30</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T8</td><td>Data integrity</td><td>after T1–T7</td><td>Bookings unchanged</td><td>Unit test deep-equal; list still 10:00–11:00</td><td>Self-test JSON equal (see note)</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T9</td><td>Boundary</td><td>720 + 120</td><td>Available</td><td>Available</td><td>AVAILABLE 12:00-14:00</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T10</td><td>Boundary</td><td>540 + 30; 541 + 30</td><td>PAST_TIME; Available</td><td>PAST_TIME; Available</td><td>PAST_TIME; AVAILABLE 09:01-09:31</td><td class="ok">Pass / Pass</td></tr>
+  <tr><td>T11</td><td>Repeated ops</td><td>630 + 60 ×3, then 720 + 60</td><td>Same OVERLAP each time, then Available; bookings unchanged</td><td>OVERLAP ×3 → Available; list unchanged</td><td>OVERLAP ×3 → AVAILABLE</td><td class="ok">Pass / Pass</td></tr>
+  <tr><th colspan="4">Total (manual UI runs; simulations not counted)</th><th class="ok">11 / 11</th><th class="ok">11 / 11</th><th></th></tr>
+</table>
+<p>Error feedback for missing input was also checked:
+<ul>
+  <li>Empty start: code-based (after the fix) says “Start time is required.”; low-code says “Enter a start time and a duration.”</li>
+  <li>Automated tests in the code version: 81/81, including the T1–T11 contract and 8 review-fix regressions (<code>evidence/assignment06/final-tests.txt</code>).</li>
+</ul></p>
+<div class="grid">
+  <figure><img src="a06/code-T9-720-120.jpg"><figcaption>Code T9: 720 + 120 → Available</figcaption></figure>
+  <figure><img src="a06/lowcode-T9-720-120.jpg"><figcaption>Low-code T9 → AVAILABLE 12:00-14:00</figcaption></figure>
+  <figure><img src="a06/code-T10-540-past.jpg"><figcaption>Code T10: 540 + 30 → past</figcaption></figure>
+  <figure><img src="a06/lowcode-T10-540-past.jpg"><figcaption>Low-code T10 → PAST_TIME</figcaption></figure>
+  <figure><img src="a06/code-T10-541-available.jpg"><figcaption>Code T10: 541 + 30 → Available</figcaption></figure>
+  <figure><img src="a06/lowcode-T10-541-available.jpg"><figcaption>Low-code T10: 541 + 30 → AVAILABLE</figcaption></figure>
+  <figure><img src="a06/code-T11-repeat-overlap.jpg"><figcaption>Code T11: OVERLAP after the 3rd identical check</figcaption></figure>
+  <figure><img src="a06/lowcode-T11-repeat-overlap.jpg"><figcaption>Low-code T11: OVERLAP after the 3rd check</figcaption></figure>
+  <figure><img src="a06/code-T11-then-available.jpg"><figcaption>Code T11: then 720 + 60 → Available; bookings still 10:00–11:00</figcaption></figure>
+  <figure><img src="a06/lowcode-T11-then-available.jpg"><figcaption>Low-code T11: then AVAILABLE</figcaption></figure>
+  <figure><img src="screenshots/code-T2-overlap.jpg"><figcaption>Code T2 (T1–T7 screenshots for both versions are in the repo under report/screenshots)</figcaption></figure>
+  <figure><img src="screenshots/lowcode-T3-blocked.jpg"><figcaption>Low-code T3 → ROOM_BLOCKED</figcaption></figure>
+</div>
+
+<h2>Task 5 — Agentic code review</h2>
+<p><b>Setup.</b> A separate read-only Claude Code sub-agent (Claude Opus 5.5, “Explore” type with <i>no edit tools</i>) reviewed <code>App.tsx</code>, <code>src/lib/*</code>, the tests, <code>package.json</code> and <code>index.html</code>. It was asked to cover correctness, security, maintainability, testing and failure handling, and to give file:line, a reproduction, a fix and a confidence level for each finding. It returned 10 candidate findings. I verified each one myself before accepting it. Full log: <code>evidence/assignment06/agentic-review-log.md</code>.</p>
+<table>
+  <tr><th>ID</th><th>Finding (location)</th><th>Verification evidence</th><th>Class</th><th>Action</th></tr>
+  <tr><td>F1</td><td>An empty field becomes 0 through <code>Number('')</code>. Empty start + 60 → “PAST_TIME” (<code>App.tsx:30, 56</code>)</td><td>Reproduced on the live site (screenshot) and in a script (<code>before-fix-repro.txt</code>)</td><td class="ok">Confirmed</td><td class="ok">Fixed: <code>checkRequest()</code> + 4 tests</td></tr>
+  <tr><td>F2</td><td>Unparsable text in <code>type=number</code> gives no inline error (browser-dependent)</td><td>Chromium blocks letters; not reproducible here</td><td class="warn">Plausible / unverified</td><td>Mitigated by F1 (“required” instead of a wrong decision)</td></tr>
+  <tr><td>F3</td><td>A fractional or empty test clock silently becomes 0 (<code>App.tsx:148-151</code>)</td><td>Code read; engine test T45 exists but is unreachable from the UI</td><td class="ok">Confirmed</td><td>Limitation (testing-only control)</td></tr>
+  <tr><td>F4</td><td>1440 + 30 shows “Requested slot 24:00–24:30” with no error, then the engine says OUT_OF_RANGE (<code>App.tsx:213</code>)</td><td>Reproduced on the live site (screenshot)</td><td class="ok">Confirmed</td><td class="ok">Fixed: <code>getDurationFieldError()</code> end-of-day check + 4 tests</td></tr>
+  <tr><td>F5</td><td>Duration validation duplicated in UI and engine; dead <code>getEndFieldError</code></td><td>Code read and grep</td><td class="ok">Confirmed</td><td class="ok">Fixed (single validator); dead helper kept because its tests must not be deleted (AGENTS.md)</td></tr>
+  <tr><td>F6</td><td>The explainer shows generic text for invalid-input results (<code>explain.ts:141</code>)</td><td>Code read: start == end fails validation</td><td class="ok">Confirmed (low)</td><td>Accepted limitation (safe output)</td></tr>
+  <tr><td>F7</td><td>Template og/twitter tags load an image from <code>bolt.new</code> (<code>index.html:8-10</code>)</td><td>grep</td><td class="ok">Confirmed</td><td class="ok">Fixed: tags removed</td></tr>
+  <tr><td>F8</td><td>Unused <code>@supabase/supabase-js</code> pulls in <code>ws@8.18.3</code> (high) (<code>package.json:15</code>)</td><td><code>npm audit</code>, <code>npm ls ws</code>, no imports</td><td class="ok">Confirmed</td><td class="ok">Fixed with human approval: removed → production audit 0 vulnerabilities</td></tr>
+  <tr><td>F9</td><td>No UI tests; engine gaps (boundaries, repeated operations)</td><td>Test inventory</td><td class="ok">Confirmed (partly)</td><td>Added T9–T11 and regression tests; UI tests deferred</td></tr>
+  <tr><td>F10</td><td>Keyword guard could miss paraphrased contradictions from a real LLM</td><td>The mock adapter cannot produce such text; no real model is connected</td><td class="bad">Unsupported</td><td>None now; revisit with an eval set before a real model</td></tr>
+</table>
+<p><b>Result:</b>
+<ul>
+  <li>8 findings confirmed, 1 plausible/unverified, 1 unsupported.</li>
+  <li>4 fixed: F1, F4/F5, F7 and F8.</li>
+  <li>After the fixes: 81/81 tests pass, typecheck and lint exit 0, and the build succeeds (JS 164.49 kB, gzip 52.05 kB).</li>
+</ul></p>
+<div class="grid">
+  <figure><img src="a06/code-before-F1-empty-start.jpg"><figcaption>Before F1 (live v2): empty start → misleading “strictly after 09:00”</figcaption></figure>
+  <figure><img src="a06/code-after-F1-required.jpg"><figcaption>After F1: “Start time is required.”</figcaption></figure>
+  <figure><img src="a06/code-before-F4-hint-2430.png"><figcaption>Before F4: hint “24:00–24:30”, no error</figcaption></figure>
+  <figure><img src="a06/code-after-F4-inline-error.jpg"><figcaption>After F4: inline “must end by 24:00”, hint hidden</figcaption></figure>
+</div>
+
+<h2>Task 6 — Security assessment</h2>
+<h3>Threat model</h3>
+<table>
+  <tr><th>Assets</th><td>Integrity of the decision (never show a wrong Available); the booking data (must not change); the public demos’ reputation; the developer’s accounts (GitHub, Bolt, Appsmith) and the AI agent’s access to them.</td></tr>
+  <tr><th>Trust boundaries</th><td>
+    <ul>
+      <li>User input → browser app: all inputs are untrusted.</li>
+      <li>Rule engine → optional explainer: model output is untrusted and validated.</li>
+      <li>Developer machine → hosting (Bolt, Appsmith, GitHub).</li>
+      <li>AI agent → tools: shell, browser and publishing.</li>
+    </ul>
+  </td></tr>
+  <tr><th>Attack surfaces</th><td>
+    <ul>
+      <li>Form inputs (start, duration, clock).</li>
+      <li>Public share links.</li>
+      <li>npm dependencies.</li>
+      <li>Appsmith JS Object and bindings.</li>
+      <li>Web pages and files the AI agent reads (prompt injection).</li>
+    </ul>
+  </td></tr>
+  <tr><th>Likely misuse</th><td>
+    <ul>
+      <li>Script injection through inputs.</li>
+      <li>Malformed values that trick the rules (hex, empty, out-of-range).</li>
+      <li>Editing a publicly shared low-code app.</li>
+      <li>A compromised dependency.</li>
+      <li>An agent following instructions hidden in a page or file, or publishing without approval.</li>
+    </ul>
+  </td></tr>
+</table>
+<h3>Checklist</h3>
+<table>
+  <tr><th>Check</th><th>Code-based</th><th>Low-code</th></tr>
+  <tr><td>Input / output handling</td><td class="ok"><code>type=number</code> inputs; strict integer checks; required fields (F1); end-of-day (F4); output is React text only</td><td class="warn">Text inputs parsed with <code>Number()</code>; hex accepted (D1); range and integer checks present</td></tr>
+  <tr><td>Injection / XSS</td><td class="ok">SAST: 0 × <code>dangerouslySetInnerHTML/innerHTML/eval/new Function</code>. DAST: typing <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> leaves the field value “” and injects no script</td><td class="ok">DAST: <code>&lt;img src=x onerror=alert(1)&gt;</code> → INVALID_TIME shown as plain text; no script ran</td></tr>
+  <tr><td>Permissions</td><td>Static site, no login, no writes, no backend</td><td>Viewers read-only; only the workspace administrator can edit</td></tr>
+  <tr><td>Public sharing</td><td>Public by design; fictional data only</td><td>“Make application public” is on for grading. Condition: switch it off afterwards</td></tr>
+  <tr><td>Secrets</td><td class="ok">SAST grep: no keys, tokens, <code>process.env</code> or URLs in <code>src</code>; <code>.env</code> is git-ignored; the repo was scanned before push</td><td class="ok">No datasources or credentials; export JSON checked: no secrets or emails</td></tr>
+  <tr><td>Third-party requests</td><td class="ok">F7 removed the <code>bolt.new</code> og image; <code>fetch(</code>/http URLs in <code>src</code>: 0</td><td>Platform-controlled</td></tr>
+</table>
+<h3>SAST, DAST and SCA</h3>
+<ul>
+  <li><b>SAST (static application security testing):</b> inspecting source code without running it.
+    <ul>
+      <li>Applied: a pattern scan of <code>src/</code> and <code>index.html</code> for dangerous sinks, secrets and network calls (<code>sast-grep.txt</code>).</li>
+      <li>Also: TypeScript strict typecheck and ESLint (both exit 0), plus the agentic review.</li>
+    </ul>
+  </li>
+  <li><b>DAST (dynamic application security testing):</b> safe checks against the <i>running</i> app.
+    <ul>
+      <li>Applied only to my own apps (localhost, my Bolt site, my Appsmith app).</li>
+      <li>Inputs tried: XSS strings, hex and empty input, boundary values, repeated operations.</li>
+      <li>No scanners were run against third-party systems.</li>
+    </ul>
+  </li>
+  <li><b>SCA (software composition analysis):</b> reviewing third-party dependencies for known vulnerabilities.
+    <ul>
+      <li>Before: <code>npm audit</code> found high-severity <code>ws</code> issues through the unused supabase package.</li>
+      <li>After removing it: production dependencies have <b>0 vulnerabilities</b>.</li>
+      <li>The dev toolchain (Vite, ESLint, Vitest and their dependencies) still reports 24 issues (2 critical, 13 high). These run only on the developer machine and are not shipped in the bundle; this is a residual risk.</li>
+      <li>For low-code, the platform’s dependencies are Appsmith’s responsibility.</li>
+    </ul>
+  </li>
+</ul>
+<h3>Agent tool permissions and prompt-injection exposure</h3>
+<table>
+  <tr><th>Agent / tool</th><th>Permissions and controls</th><th>Prompt-injection exposure</th></tr>
+  <tr><td>Claude Code (main agent)</td><td>Shell, file edits and in-app browser, in auto mode with a safety classifier. Publishing, sharing and pushing needed explicit approval from me: the classifier <b>blocked</b> one unapproved Bolt publish, and it then ran only after I approved it. The agent never typed passwords; I signed in myself.</td><td>High: it reads web pages (Bolt, Appsmith, GitHub). Mitigation: page content is treated as data, not instructions; outward actions need approval.</td></tr>
+  <tr><td>Review sub-agent</td><td>Read-only (no edit or write tools), so it could not change code automatically</td><td>Low: it read only repository files</td></tr>
+  <tr><td>Bolt agent / <code>AGENTS.md</code></td><td>Repository rules: no secrets, no publishing without approval, no dependency changes without approval, do not weaken tests</td><td>Medium: <code>AGENTS.md</code> itself is an instruction file; changes to it are reviewed in the diff</td></tr>
+  <tr><td><code>agents/openai.yaml</code> (bug-detector)</td><td>Declares a model and instructions but no tool or credential grants; unused at runtime</td><td>Low</td></tr>
+  <tr><td>Explain feature (mock LLM)</td><td>No network, no key in the browser; output validated (length, no markup, no contradiction, no invented times); deterministic fallback</td><td>Low: input is structured JSON from the engine, never free user text</td></tr>
+</table>
+
+<h2>Task 7 — Comparison of the approaches</h2>
+<h3>Measured effort (minutes, from session timestamps; sign-in time excluded)</h3>
+<table>
+  <tr><th>Phase</th><th>Code-based</th><th>Low-code</th></tr>
+  <tr><td>Setup</td><td>1 (open project, baseline tests)</td><td>2 (new app, canvas)</td></tr>
+  <tr><td>Implementation</td><td>4 (wrapper, UI, tests)</td><td>8 (6 widgets, JS Object, bindings)</td></tr>
+  <tr><td>Debugging / repair</td><td>0 in the build, plus 8 for review fixes F1, F4, F7, F8</td><td>3 (editor reverted values, rename reset the panel)</td></tr>
+  <tr><td>Testing</td><td>1 automated + 3 manual (T1–T8) + 3 manual (T9–T11)</td><td>3 manual (T1–T8) + 3 manual (T9–T11)</td></tr>
+  <tr><td><b>Total</b></td><td><b>≈ 20</b> (12 without the review fixes)</td><td><b>≈ 19</b></td></tr>
+</table>
+<h3>Comparison matrix (evidence-based)</h3>
+<table>
+  <tr><th>Criterion</th><th>Code-based</th><th>Low-code</th><th>Evidence</th></tr>
+  <tr><td>Test pass count</td><td class="ok">11/11 manual; 81/81 automated</td><td class="ok">11/11 manual; no automated runner</td><td>Task 4 table, <code>final-tests.txt</code></td></tr>
+  <tr><td>Open defects</td><td>0 functional; F3, F6 limitations</td><td>D1 hex input, D2 stale result</td><td>Review log, screenshots</td></tr>
+  <tr><td>Customization</td><td>Full: inline errors, live preview, stale notice, responsive at 375 px, explainer</td><td>Standard widgets; custom rules need JS; limited input and layout control</td><td>Screenshots</td></tr>
+  <tr><td>Maintainability</td><td>Pure functions; 4 test files; typed; reviewable diffs</td><td>Logic hidden in widget properties and one JS Object; review only through the exported JSON</td><td>Repository structure, export</td></tr>
+  <tr><td>Security controls</td><td>Typecheck, lint, SAST grep, npm audit (production 0), agentic review</td><td>Vendor-managed hosting and auth; per-app public toggle; no SCA under my control</td><td>Task 6</td></tr>
+  <tr><td>Portability / versioning</td><td>Git history, plain files, runs anywhere (<code>npm run build</code>)</td><td>Vendor JSON (≈50 kB), importable only into Appsmith; Git sync optional</td><td><code>appsmith-export.json</code></td></tr>
+  <tr><td>Cost</td><td>Free (Bolt free hosting / any static host); developer time for dependency updates</td><td>Free plan now; paid tiers for private sharing and SSO; lock-in</td><td>No subscriptions bought</td></tr>
+</table>
+<p><b>Selection:</b> I would choose the <b>code-based</b> approach for this feature. Both versions pass all 11 cases and took similar total time, but only the code version has automated regression tests (which caught and pinned the review fixes), a dependency audit I control, and portable, reviewable source. The low-code version needed JavaScript for the core rules anyway, and its two remaining defects come from platform input handling.</p>
+
+<h2>Task 8 — Final engineering decision</h2>
+<table>
+  <tr><th>Confirmed defects fixed</th><td>
+    <ul>
+      <li>F1: empty field read as 0.</li>
+      <li>F4/F5: end-of-day inline check and duplicated validation.</li>
+      <li>F7: third-party og image.</li>
+      <li>F8: vulnerable unused dependency.</li>
+    </ul>
+  </td></tr>
+  <tr><th>Remaining limitations</th><td>
+    <ul>
+      <li>F3: the testing clock field clamps to 0.</li>
+      <li>F6: generic explainer text for invalid input.</li>
+      <li>No UI-level automated tests.</li>
+      <li>Low-code D1 and D2.</li>
+      <li>A single fictional room.</li>
+    </ul>
+  </td></tr>
+  <tr><th>Residual security risks</th><td>
+    <ul>
+      <li>Dev-toolchain audit findings (24, not shipped).</li>
+      <li>The Appsmith app is public while it is being graded.</li>
+      <li>Prompt-injection risk for any AI agent with browser and publish rights.</li>
+      <li>Dependence on Bolt and Appsmith hosting.</li>
+    </ul>
+  </td></tr>
+</table>
+<div class="decision"><b>Release decision: READY WITH CONDITIONS</b> (code-based version, as a fictional prototype). Conditions:
+<ol>
+  <li>The live Bolt demo must run the reviewed version (see §Demo status).</li>
+  <li>Update the dev toolchain (<code>npm audit fix</code>, re-run all checks) before any production use.</li>
+  <li>Turn off public sharing of the Appsmith app after grading.</li>
+</ol>
+The low-code version is <b>not ready</b> as the primary implementation until D1 and D2 are fixed.</div>
+<h3>Reflection on AI use</h3>
+<p>The AI assistant was most useful for speed and breadth. It wrote the duration wrapper, the contract tests and the low-code JS Object in minutes, and the read-only review agent found ten candidate issues with exact file and line references in about 75 seconds. But not everything it produced was correct or relevant. One finding (F10) was speculative because the mock model can never produce the risky text, and another (F2) depended on browser behaviour I could not reproduce, so I classified them as unsupported and unverified instead of “fixing” them. During the build the agent also tried to publish the site before I had approved it; the safety classifier blocked it, which showed that human approval must stay part of the workflow. Human verification changed the outcome: I reproduced F1 and F4 on the live site before trusting them, wrote regression tests that fail on the old behaviour, and checked <code>npm audit</code> output myself instead of accepting the claim. The low-code editor was also harder for the agent than plain code, so AI did not make low-code faster. My conclusion: AI output is a strong first draft, and every claim needs evidence before it is accepted. <i>(≈ 195 words)</i></p>
+<p><b>Next improvement to prioritise:</b> add UI-level tests (React Testing Library) for the form flows. F1–F4 were all UI bugs that the 100%-green engine tests could not catch.</p>
+
+<h2>Demo status</h2>
+<p>The reviewed version (fixes F1, F4/F5, F7, F8) is in the GitHub repository and was verified on a local dev server (the “after” screenshots above). The “before” screenshots were taken on the live Bolt site, which at the time of writing still runs the pre-review build. Republishing the live Bolt site with the reviewed code is release condition 1. The Appsmith app is unchanged by the review (its defects D1 and D2 remain documented).</p>
+
+<h2>AI-use record</h2>
+<table>
+  <tr><th>Tool / date</th><th>Prompt summary</th><th>Output used</th><th>Problems found</th><th>Changes I made</th><th>Verification</th></tr>
+  <tr><td>Claude Code (Opus 5.5), 2026-11-26</td><td>Implement the shared start + duration contract by reusing the frozen engine; write T1–T8</td><td><code>checkByDuration</code>, the Duration UI, <code>contract.test.ts</code></td><td>Tried to publish without approval (blocked by the classifier)</td><td>Publishing done only after my approval</td><td>Vitest 70/70, typecheck, lint, build, live UI runs</td></tr>
+  <tr><td>Claude Code, 2026-11-26</td><td>Build the same feature in Appsmith</td><td>Widgets, <code>Rules</code> JS Object, self-test table</td><td>Editor property values reverted; hex input accepted (D1)</td><td>Values set through the editor API; D1 documented</td><td>Manual runs of the deployed UI</td></tr>
+  <tr><td>Claude Code review sub-agent (read-only), 2026-11-28</td><td>Review code for correctness, security, maintainability, testing and failure handling; give file:line, repro, fix and confidence</td><td>10 candidate findings</td><td>F10 speculative; F2 not reproducible</td><td>Classified each finding; fixed F1, F4/F5, F7, F8</td><td>Live-site repro screenshots, <code>before-fix-repro.txt</code>, 8 regression tests</td></tr>
+  <tr><td>Claude Code, 2026-11-28</td><td>Add T9–T11; security checks (SAST grep, npm audit, DAST probes); draft the report</td><td>Tests, evidence files, report draft</td><td>The first low-code T11 screenshot was captured mid-run (showed the old result)</td><td>Re-ran the step; recorded it as evidence of D2</td><td>81/81 tests, audit outputs, screenshots</td></tr>
+</table>
+
+</body>
+</html>

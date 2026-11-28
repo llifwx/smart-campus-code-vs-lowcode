@@ -1,0 +1,16 @@
+# SAST (source inspection) — grep-based checks, 2026-11-28
+- `dangerouslySetInnerHTML`: 0 match(es)
+- `innerHTML`: 0 match(es)
+- `eval(`: 0 match(es)
+- `new Function`: 0 match(es)
+- `localStorage`: 0 match(es)
+- `sessionStorage`: 0 match(es)
+- `fetch(`: 0 match(es)
+- `http://`: 0 match(es)
+- `https://`: 0 match(es)
+- `process.env`: 0 match(es)
+- `import.meta.env`: 0 match(es)
+- `API_KEY`: 0 match(es)
+- `secret`: 1 match(es)
+    src/lib/explain.ts:11: * This prototype is browser-only (AGENTS.md: no backend, no secrets), so the only
+- `password`: 0 match(es)

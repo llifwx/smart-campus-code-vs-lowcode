@@ -1,0 +1,3 @@
+F1 old: start "" + 60 -> {"status":"unavailable","code":"PAST_TIME","reason":"Booking start must be strictly after the current time (09:00). Starting exactly at the current time is not allowed."}
+F1 old: 700 + "" -> {"status":"unavailable","code":"INVALID_TIME","reason":"Duration must be greater than 0 minutes."}
+F4 old hint for 1440+30: 24:00–24:30 (no inline error, engine says OUT_OF_RANGE)

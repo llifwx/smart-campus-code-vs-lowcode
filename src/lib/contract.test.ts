@@ -44,3 +44,22 @@ describe('Practice #12 shared contract T1–T8', () => {
     expect(bookings).toEqual(snapshot);
   });
 });
+
+// Assignment #06 additions: boundaries and repeated operations.
+describe('Assignment #06 common suite T9–T11', () => {
+  it('T9: boundary duration 120 (720 + 120) -> Available', () => {
+    expect(check(720, 120)).toEqual({ status: 'available', code: 'AVAILABLE' });
+  });
+  it('T10: boundary start == current time (540 + 30) -> PAST_TIME; 541 + 30 -> Available', () => {
+    expect(check(540, 30)).toMatchObject({ status: 'unavailable', code: 'PAST_TIME' });
+    expect(check(541, 30).status).toBe('available');
+  });
+  it('T11: repeated operations give the same result and never change bookings', () => {
+    const bookings = data();
+    const snapshot = structuredClone(bookings);
+    const first = check(630, 60, false, bookings);
+    for (let i = 0; i < 5; i++) expect(check(630, 60, false, bookings)).toEqual(first);
+    expect(check(720, 60, false, bookings).status).toBe('available');
+    expect(bookings).toEqual(snapshot);
+  });
+});

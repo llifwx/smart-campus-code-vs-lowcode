@@ -4,11 +4,12 @@ import {
   type Booking,
   type Result,
   checkByDuration,
+  checkRequest,
   minutesToLabel,
   parseStrictInteger,
-  isStrictInteger,
   MINUTES_IN_DAY,
   getStartFieldError,
+  getDurationFieldError,
   MAX_DURATION,
 } from '@/lib/availability';
 import { DEFAULT_BOOKINGS, DEFAULT_CURRENT_TIME, ROOM_NAME } from '@/lib/defaults';
@@ -32,14 +33,8 @@ function App() {
   const parsedEnd = parsedStart + parsedDuration;
 
   const startError = getStartFieldError(startStr, parsedStart);
-  // Practice #12 contract: start time + duration. Field feedback only; the decision comes from checkByDuration.
-  const durationError =
-    durationStr === '' ? null
-    : isNaN(parsedDuration) ? 'Enter a valid number.'
-    : !isStrictInteger(parsedDuration) ? 'Duration must be a whole number of minutes.'
-    : parsedDuration <= 0 ? 'Duration must be greater than 0 minutes.'
-    : parsedDuration > MAX_DURATION ? `Duration must be at most ${MAX_DURATION} minutes.`
-    : null;
+  // Field feedback only; the decision comes from checkRequest/checkByDuration.
+  const durationError = getDurationFieldError(durationStr, startStr);
 
   const inputsKey = `${startStr}|${durationStr}|${currentTime}|${blocked}`;
   const lastCheckedKey = useRef('');
@@ -53,7 +48,7 @@ function App() {
   const handleCheck = () => {
     lastCheckedKey.current = inputsKey;
     setExplanation(null);
-    setResult(checkByDuration(parsedStart, parsedDuration, currentTime, blocked, bookings));
+    setResult(checkRequest(startStr, durationStr, currentTime, blocked, bookings));
   };
 
   // The explainer only reads the deterministic result; it can never change it or the bookings.

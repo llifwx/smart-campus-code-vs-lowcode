@@ -11,6 +11,7 @@ Practice work #12 (Lesson 12): the same booking-availability contract built twic
 
 - Report: `report/Practice13-Report.pdf` (HTML source `report/report.html`, screenshots in `report/screenshots/`)
 - Evidence logs: `evidence/lesson12/`
+- **Assignment #06** (agentic review, security, release decision): `report/assignment06/Assignment06-Report.pdf`, evidence in `evidence/assignment06/` (review log, SAST/SCA output, before/after repro, final test/build logs). Common suite T1–T11: 11/11 for both approaches; 81/81 automated tests.
 - All data is fictional (one room, one booking 10:00–11:00). No secrets, logins or personal data.
 
 ## Run the code-based version
