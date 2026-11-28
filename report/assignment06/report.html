@@ -307,13 +307,13 @@
       <li>Dev-toolchain audit findings (24, not shipped).</li>
       <li>The Appsmith app is public while it is being graded.</li>
       <li>Prompt-injection risk for any AI agent with browser and publish rights.</li>
-      <li>Dependence on Bolt and Appsmith hosting.</li>
+      <li>Dependence on Bolt and Appsmith hosting; Bolt injects its own badge script (<code>bolt.new/badge.js</code>) into the published page.</li>
     </ul>
   </td></tr>
 </table>
 <div class="decision"><b>Release decision: READY WITH CONDITIONS</b> (code-based version, as a fictional prototype). Conditions:
 <ol>
-  <li>The live Bolt demo must run the reviewed version (see §Demo status).</li>
+  <li><s>The live Bolt demo must run the reviewed version</s>: done, Bolt version 17 (see §Demo status).</li>
   <li>Update the dev toolchain (<code>npm audit fix</code>, re-run all checks) before any production use.</li>
   <li>Turn off public sharing of the Appsmith app after grading.</li>
 </ol>
@@ -323,8 +323,8 @@ The low-code version is <b>not ready</b> as the primary implementation until D1 
 <p><b>Next improvement to prioritise:</b> add UI-level tests (React Testing Library) for the form flows. F1–F4 were all UI bugs that the 100%-green engine tests could not catch.</p>
 
 <h2>Demo status</h2>
-<p>The reviewed version (fixes F1, F4/F5, F7, F8) is in the GitHub repository and was verified on a local dev server (the “after” screenshots above). The “before” screenshots were taken on the live Bolt site, which at the time of writing still runs the pre-review build. Republishing the live Bolt site with the reviewed code is release condition 1. The Appsmith app is unchanged by the review (its defects D1 and D2 remain documented).</p>
-
+<p>The reviewed code (GitHub commit <code>3e1bc31</code>) was loaded into the Bolt project, where I re-ran the checks: <code>npm install</code> removed supabase (dependencies are now only <code>react, react-dom, lucide-react</code>), Vitest passed <b>81/81</b>, and typecheck, lint and build exited 0. I then republished it as <b>Bolt version 17</b> (2026-11-28) at the same URL. On the live site, an empty start time + 60 now shows “Start time is required.” (screenshot below). This meets release condition 1. Note: Bolt hosting itself injects a same-origin og:image tag and a <code>bolt.new/badge.js</code> script (the “Made in Bolt” badge) into the published page. That is platform behaviour outside the repository and is listed as a residual risk. The Appsmith app is unchanged by the review (defects D1 and D2 remain documented).</p>
+<figure><img src="a06/live-v17-after-F1.jpg" style="max-width:70%"><figcaption>Live Bolt site, version 17: the F1 fix in production</figcaption></figure>
 <h2>AI-use record</h2>
 <table>
   <tr><th>Tool / date</th><th>Prompt summary</th><th>Output used</th><th>Problems found</th><th>Changes I made</th><th>Verification</th></tr>
