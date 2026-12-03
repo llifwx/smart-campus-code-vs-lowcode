@@ -37,9 +37,10 @@ describe('Issue #2: over-long duration feedback and unchanged decisions', () => 
     expect(check(660, 30).code).toBe('AVAILABLE');
   });
 
-  it('a 121-minute request does not change existing bookings', () => {
+  it('too-long and overlapping requests do not change existing bookings', () => {
     const bookings = data();
     check(720, 121, false, bookings);
+    expect(check(630, 60, false, bookings).code).toBe('OVERLAP');
     expect(bookings).toEqual(data());
   });
 });
