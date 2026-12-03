@@ -1,0 +1,145 @@
+
+ RUN  v2.1.9 repo
+
+ × src/lib/duration-feedback.test.ts > Issue #2: over-long duration feedback and unchanged decisions > 121 minutes -> TOO_LONG, says to shorten by 1 minute
+   → expected { status: 'unavailable', …(2) } to deeply equal { status: 'unavailable', …(2) }
+ × src/lib/duration-feedback.test.ts > Issue #2: over-long duration feedback and unchanged decisions > 180 minutes -> plural wording
+   → expected { status: 'unavailable', …(2) } to deeply equal { status: 'unavailable', …(2) }
+ ✓ src/lib/duration-feedback.test.ts > Issue #2: over-long duration feedback and unchanged decisions > 0 and 120 minutes keep their previous results
+ ✓ src/lib/duration-feedback.test.ts > Issue #2: over-long duration feedback and unchanged decisions > overlap, blocked room and adjacent intervals keep their decisions
+ ✓ src/lib/duration-feedback.test.ts > Issue #2: over-long duration feedback and unchanged decisions > a 121-minute request does not change existing bookings
+ ✓ src/lib/contract.test.ts > Practice #12 shared contract T1–T8 > T1: valid free interval 720 + 60 -> Available
+ ✓ src/lib/contract.test.ts > Practice #12 shared contract T1–T8 > T2: overlap 630 + 60 -> Unavailable (OVERLAP)
+ ✓ src/lib/contract.test.ts > Practice #12 shared contract T1–T8 > T3: blocked room 720 + 60 -> Unavailable (ROOM_BLOCKED)
+ ✓ src/lib/contract.test.ts > Practice #12 shared contract T1–T8 > T4: duration 0 -> validation error
+ ✓ src/lib/contract.test.ts > Practice #12 shared contract T1–T8 > T5: duration 121 -> validation error (TOO_LONG)
+ ✓ src/lib/contract.test.ts > Practice #12 shared contract T1–T8 > T6: past start 480 + 30 -> validation error (PAST_TIME)
+ ✓ src/lib/contract.test.ts > Practice #12 shared contract T1–T8 > T7: adjacent intervals 660 + 30 and 570 + 30 -> Available
+ ✓ src/lib/contract.test.ts > Practice #12 shared contract T1–T8 > T8: booking data unchanged after all checks
+ ✓ src/lib/contract.test.ts > Assignment #06 common suite T9–T11 > T9: boundary duration 120 (720 + 120) -> Available
+ ✓ src/lib/contract.test.ts > Assignment #06 common suite T9–T11 > T10: boundary start == current time (540 + 30) -> PAST_TIME; 541 + 30 -> Available
+ ✓ src/lib/contract.test.ts > Assignment #06 common suite T9–T11 > T11: repeated operations give the same result and never change bookings
+ ✓ src/lib/review-fixes.test.ts > F1: empty fields are reported as required (not read as 0) > empty start + duration 60 -> "Start time is required." (was PAST_TIME)
+ ✓ src/lib/review-fixes.test.ts > F1: empty fields are reported as required (not read as 0) > start 700 + empty duration -> "Duration is required." (was "greater than 0")
+ ✓ src/lib/review-fixes.test.ts > F1: empty fields are reported as required (not read as 0) > whitespace-only fields are treated as empty
+ ✓ src/lib/review-fixes.test.ts > F1: empty fields are reported as required (not read as 0) > valid raw input still matches the shared contract (T1, T2)
+ ✓ src/lib/review-fixes.test.ts > F4/F5: inline duration feedback includes the end-of-day limit > 1440 + 30 and 1430 + 30 show an inline error (hint "24:30" no longer shown)
+ ✓ src/lib/review-fixes.test.ts > F4/F5: inline duration feedback includes the end-of-day limit > ending exactly at 24:00 is allowed (1380 + 60)
+ ✓ src/lib/review-fixes.test.ts > F4/F5: inline duration feedback includes the end-of-day limit > keeps the previous duration messages
+ ✓ src/lib/review-fixes.test.ts > F4/F5: inline duration feedback includes the end-of-day limit > agrees with the engine: inline error <=> OUT_OF_RANGE decision
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1: valid intervals and future start times > T02: 540-570 starts at current time -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1: valid intervals and future start times > T41: 480-510 starts before current time (540) -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1: valid intervals and future start times > T03: 720-720 zero duration -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1: valid intervals and future start times > T04: 750-720 reversed interval -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1: valid intervals and future start times > T05: 1380-1441 beyond day boundary -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1: valid intervals and future start times > T16: 541-542 one-minute booking immediately after current time -> available
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1: valid intervals and future start times > T17: 1320-1440 exactly 120 minutes ending at day boundary -> available
+ ✓ src/lib/availability.test.ts > checkAvailability — AC2: maximum booking duration of 120 minutes > T06: 720-840 exactly 120 minutes -> available
+ ✓ src/lib/availability.test.ts > checkAvailability — AC2: maximum booking duration of 120 minutes > T07: 720-841 121 minutes -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC3: blocked rooms cannot be booked > T13: 660-720 with blocked=true -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T01: 660-720 touching after existing booking -> available
+ ✓ src/lib/availability.test.ts > checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T08: 570-600 touching before existing booking -> available
+ ✓ src/lib/availability.test.ts > checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T09: 630-690 partial overlap -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T10: 570-690 contains existing booking -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T11: 615-645 inside existing booking -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T12: 600-660 identical interval -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC4: overlapping bookings rejected, touching endpoints allowed > T14: 630-690 with empty bookings array -> available
+ ✓ src/lib/availability.test.ts > checkAvailability — AC5: checking availability does not modify booking data > T15: bookings array and contents remain unchanged after checking
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1: invalid input rejection > T18: NaN start -> unavailable with validation message
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1: invalid input rejection > T19: negative start time -> unavailable with range message
+ ✓ src/lib/availability.test.ts > checkAvailability — AC4: overlap detection with multiple bookings > T20: 630-690 overlaps second booking in a multi-booking array -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1 regression: fractional and non-integer inputs rejected > T21: fractional start (660.5) -> unavailable with integer message
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1 regression: fractional and non-integer inputs rejected > T22: fractional end (719.9) -> unavailable with integer message
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1 regression: fractional and non-integer inputs rejected > T23: Infinity start -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1 regression: fractional and non-integer inputs rejected > T24: -Infinity end -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1 regression: fractional and non-integer inputs rejected > T25: boolean true as start -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability — AC1 regression: fractional and non-integer inputs rejected > T26: boolean false as end -> unavailable
+ ✓ src/lib/availability.test.ts > isStrictInteger — input type guard > T27: accepts positive integer
+ ✓ src/lib/availability.test.ts > isStrictInteger — input type guard > T28: rejects fractional number
+ ✓ src/lib/availability.test.ts > isStrictInteger — input type guard > T29: rejects Infinity
+ ✓ src/lib/availability.test.ts > isStrictInteger — input type guard > T30: rejects NaN
+ ✓ src/lib/availability.test.ts > isStrictInteger — input type guard > T31: rejects boolean
+ ✓ src/lib/availability.test.ts > isStrictInteger — input type guard > T32: rejects string
+ ✓ src/lib/availability.test.ts > parseStrictInteger — string parsing > T33: parses valid integer string
+ ✓ src/lib/availability.test.ts > parseStrictInteger — string parsing > T34: rejects fractional string
+ ✓ src/lib/availability.test.ts > parseStrictInteger — string parsing > T35: rejects empty string
+ ✓ src/lib/availability.test.ts > parseStrictInteger — string parsing > T36: rejects non-numeric string
+ ✓ src/lib/availability.test.ts > getFieldError / getStartFieldError / getEndFieldError — non-integer rejection > T37: getStartFieldError rejects fractional input
+ ✓ src/lib/availability.test.ts > getFieldError / getStartFieldError / getEndFieldError — non-integer rejection > T38: getEndFieldError rejects fractional end
+ ✓ src/lib/availability.test.ts > getFieldError / getStartFieldError / getEndFieldError — non-integer rejection > T39: getStartFieldError accepts valid integer
+ ✓ src/lib/availability.test.ts > getFieldError / getStartFieldError / getEndFieldError — non-integer rejection > T40: getEndFieldError accepts valid integer pair
+ ✓ src/lib/availability.test.ts > shared defaults — fixtures are not mutated by checks > T42: checking against DEFAULT_BOOKINGS leaves the shared defaults unchanged
+ ✓ src/lib/availability.test.ts > checkAvailability - AC1 regression: invalid currentTime > T43: currentTime NaN with start 660, end 720 -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability - AC1 regression: invalid currentTime > T44: currentTime -Infinity with start 660, end 720 -> unavailable
+ ✓ src/lib/availability.test.ts > checkAvailability - AC1 regression: invalid currentTime > T45: currentTime 540.5 (fractional) with start 660, end 720 -> unavailable
+ ✓ src/lib/explain.test.ts > Explain availability — normal cases (AC1, AC2) > E01: available slot 660-720 -> model text agrees (available)
+ ✓ src/lib/explain.test.ts > Explain availability — normal cases (AC1, AC2) > E02: overlap 630-690 -> unavailable, explanation mentions the overlap
+ ✓ src/lib/explain.test.ts > Explain availability — normal cases (AC1, AC2) > E03: blocked room -> ROOM_BLOCKED explanation
+ ✓ src/lib/explain.test.ts > Explain availability — normal cases (AC1, AC2) > E04: invalid time (end before start) -> rejected input, deterministic result kept
+ ✓ src/lib/explain.test.ts > Explain availability — normal cases (AC1, AC2) > E05: past time 480-510 -> PAST_TIME explanation
+ ✓ src/lib/explain.test.ts > Explain availability — normal cases (AC1, AC2) > E06: too long 720-841 -> TOO_LONG explanation
+ ✓ src/lib/explain.test.ts > Explain availability — input validation (AC3) > E07: empty input / empty room label rejected
+ ✓ src/lib/explain.test.ts > Explain availability — input validation (AC3) > E08: overly long room label rejected (prompt-injection text never reaches the adapter)
+ ✓ src/lib/explain.test.ts > Explain availability — input validation (AC3) > E09: malformed fields rejected (fractional minutes, unknown code, status/code mismatch)
+ ✓ src/lib/explain.test.ts > Explain availability — failure handling (AC4) > E10: adapter timeout -> deterministic fallback within the time limit
+ ✓ src/lib/explain.test.ts > Explain availability — failure handling (AC4) > E11: simulated API failure (adapter throws) -> fallback, no exception escapes
+ ✓ src/lib/explain.test.ts > Explain availability — failure handling (AC4) > E12: model contradicts the deterministic status -> output rejected, fallback used
+ ✓ src/lib/explain.test.ts > Explain availability — failure handling (AC4) > E15: UI demo adapters (timeout / API error) end in the documented fallback
+ ✓ src/lib/explain.test.ts > Explain availability — failure handling (AC4) > E13: malformed / oversized / markup output rejected
+ ✓ src/lib/explain.test.ts > Regression tests for confirmed review findings > E16 (F2): prototype names are not accepted as reason codes
+ ✓ src/lib/explain.test.ts > Regression tests for confirmed review findings > E17 (F1): contradicting or invented-detail outputs are rejected, correct ones accepted
+ ✓ src/lib/explain.test.ts > Explain availability — the explainer never changes the decision or the data (AC1, AC5) > E14: every reason code has a fallback, and explaining does not mutate bookings
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/lib/duration-feedback.test.ts > Issue #2: over-long duration feedback and unchanged decisions > 121 minutes -> TOO_LONG, says to shorten by 1 minute
+AssertionError: expected { status: 'unavailable', …(2) } to deeply equal { status: 'unavailable', …(2) }
+
+- Expected
++ Received
+
+  Object {
+    "code": "TOO_LONG",
+-   "reason": "Maximum booking duration is 120 minutes. Your request is 121 minutes. Shorten it by 1 minute.",
++   "reason": "Maximum booking duration is 120 minutes. Your request is 121 minutes.",
+    "status": "unavailable",
+  }
+
+ ❯ src/lib/duration-feedback.test.ts:16:29
+     14| describe('Issue #2: over-long duration feedback and unchanged decision…
+     15|   it('121 minutes -> TOO_LONG, says to shorten by 1 minute', () => {
+     16|     expect(check(720, 121)).toEqual(tooLong(121, '1 minute'));
+       |                             ^
+     17|     expect(checkAvailability(720, 841, NOW, false, data())).toEqual(to…
+     18|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/lib/duration-feedback.test.ts > Issue #2: over-long duration feedback and unchanged decisions > 180 minutes -> plural wording
+AssertionError: expected { status: 'unavailable', …(2) } to deeply equal { status: 'unavailable', …(2) }
+
+- Expected
++ Received
+
+  Object {
+    "code": "TOO_LONG",
+-   "reason": "Maximum booking duration is 120 minutes. Your request is 180 minutes. Shorten it by 60 minutes.",
++   "reason": "Maximum booking duration is 120 minutes. Your request is 180 minutes.",
+    "status": "unavailable",
+  }
+
+ ❯ src/lib/duration-feedback.test.ts:21:29
+     19| 
+     20|   it('180 minutes -> plural wording', () => {
+     21|     expect(check(720, 180)).toEqual(tooLong(180, '60 minutes'));
+       |                             ^
+     22|   });
+     23| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  2 failed | 84 passed (86)
+   Start at  15:08:43
+   Duration  2.20s (transform 235ms, setup 0ms, collect 500ms, tests 162ms, environment 1ms, prepare 1.33s)
+
