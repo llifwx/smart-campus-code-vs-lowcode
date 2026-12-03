@@ -39,6 +39,11 @@ export function minutesToLabel(m: number): string {
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
 
+function tooLongReason(duration: number): string {
+  const excess = duration - MAX_DURATION;
+  return `Maximum booking duration is ${MAX_DURATION} minutes. Your request is ${duration} minutes. Shorten it by ${excess} ${excess === 1 ? 'minute' : 'minutes'}.`;
+}
+
 export function checkAvailability(
   start: number,
   end: number,
@@ -79,7 +84,7 @@ export function checkAvailability(
     return {
       status: 'unavailable',
       code: 'TOO_LONG',
-      reason: `Maximum booking duration is ${MAX_DURATION} minutes. Your request is ${duration} minutes.`,
+      reason: tooLongReason(duration),
     };
   }
 
@@ -122,7 +127,7 @@ export function checkByDuration(
     return {
       status: 'unavailable',
       code: 'TOO_LONG',
-      reason: `Maximum booking duration is ${MAX_DURATION} minutes. Your request is ${duration} minutes.`,
+      reason: tooLongReason(duration),
     };
   }
   return checkAvailability(start, start + duration, currentTime, blocked, bookings);
